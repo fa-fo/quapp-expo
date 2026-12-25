@@ -2,7 +2,7 @@ import ListMatchesByTeamScreen from '../screens/matches/ListMatchesByTeamScreen'
 import RankingInGroupsScreen from '../screens/matches/RankingInGroupsScreen';
 import ListMatchesByGroupScreen from '../screens/matches/ListMatchesByGroupScreen';
 import MatchDetailsScreen from '../screens/matches/MatchDetailsScreen';
-import MatchLogsScreen from '../screens/matches/MatchLogsScreen';
+import MatchLogsScreen from '../screens/matchLogs/MatchLogsScreen';
 import GroupsAllScreen from '../screens/initials/GroupsAllScreen';
 import RoundsCurrentScreen from '../screens/rounds/RoundsCurrentScreen';
 import RoundsMatchesScreen from '../screens/rounds/RoundsMatchesScreen';
