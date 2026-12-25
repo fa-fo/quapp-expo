@@ -37,7 +37,7 @@ export default function RankingRefereeSubstScreen({navigation}) {
                             {data.object.teams.map(item => (
                                 <CellVariantRankingSubst
                                     key={item.key}
-                                    rank={item.key}
+                                    rank={item.rank}
                                     title={item.teams4.name}
                                     count={item.count}
                                 />
