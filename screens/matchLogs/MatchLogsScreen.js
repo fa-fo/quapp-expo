@@ -216,6 +216,7 @@ export default function MatchLogsScreen({navigation}) {
                     scoreA={scoreA}
                     scoreB={scoreB}
                     isMatchEnded={!!logs.isMatchEnded}
+                    isTime2swapSides={!!logs.isTime2swapSides}
                     isSendingEvent={isSendingEvent}
                     showUndo={showUndo}
                     onSwap={() => setTeamsSwapped((v) => !v)}
