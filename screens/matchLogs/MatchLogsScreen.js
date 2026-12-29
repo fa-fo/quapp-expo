@@ -12,6 +12,8 @@ import {style} from '../../assets/styles.js';
 import useMatchLogs from './useMatchLogs';
 import ScoreBoard from './ScoreBoard';
 import QueueBanner from './QueueBanner';
+import TeamColorModal from './TeamColorModal';
+import {getColorHex} from './teamColors';
 import EventList from './EventList';
 import {CODE, isCancelButton, parseScore, showButtonArrow} from './matchLogsHelpers';
 
@@ -45,7 +47,9 @@ export default function MatchLogsScreen({navigation}) {
         canUndo,
         queueItems,
         queueReady,
+        teamColors,
         saveRemarksDraft,
+        saveTeamColor,
         retryQueued,
         discardQueued,
         uploadPhoto,
@@ -59,6 +63,7 @@ export default function MatchLogsScreen({navigation}) {
     const concludedRef = useRef(false); // Spiel abgeschlossen? Für den beforeRemove-Listener
     concludedRef.current = !!logs?.isMatchConcluded;
     const [teamsSwapped, setTeamsSwapped] = useState(false);
+    const [colorPickerSlot, setColorPickerSlot] = useState(null); // 'teams1' | 'teams2' | null
 
     const [addEvent, setAddEvent] = useState(null);
     const [addEventModalVisible, setAddEventModalVisible] = useState(false);
@@ -68,8 +73,10 @@ export default function MatchLogsScreen({navigation}) {
     const [doubleYellowModalVisible, setDoubleYellowModalVisible] = useState(false);
 
     // Abgeleitete Werte statt gespiegeltem State
-    const team1 = {id: match.team1_id, name: match.teams1.name};
-    const team2 = {id: match.team2_id, name: match.teams2.name};
+    // Trikotfarbe: beim Start aus match.teams1.color / teams2.color gelesen, danach die Auswahl (siehe useMatchLogs)
+    const colorOf = (slot) => getColorHex(teamColors[slot]); // gespeicherter Farbname -> Anzeigefarbe
+    const team1 = {id: match.team1_id, name: match.teams1.name, slot: 'teams1', color: colorOf('teams1')};
+    const team2 = {id: match.team2_id, name: match.teams2.name, slot: 'teams2', color: colorOf('teams2')};
     const [teamA, teamB] = teamsSwapped ? [team2, team1] : [team1, team2]; // A = links, B = rechts
     const scoreA = parseScore(storedScore, teamA.id);
     const scoreB = parseScore(storedScore, teamB.id);
@@ -190,7 +197,7 @@ export default function MatchLogsScreen({navigation}) {
     const showUndo = !!(
         canUndo
         && logs.isMatchLive
-        && (queueItems.length > 0
+        && (queueItems.some((item) => item.op !== 'color')
             || (liveLogsCalc.inserted_id && liveLogsCalc.score !== undefined && scoreInSync))
     );
 
@@ -217,6 +224,9 @@ export default function MatchLogsScreen({navigation}) {
                     scoreB={scoreB}
                     isMatchEnded={!!logs.isMatchEnded}
                     isTime2swapSides={!!logs.isTime2swapSides}
+                    showColors
+                    colorsLocked={!!logs.isMatchConcluded}
+                    onPickColor={setColorPickerSlot}
                     isSendingEvent={isSendingEvent}
                     showUndo={showUndo}
                     onSwap={() => setTeamsSwapped((v) => !v)}
@@ -256,6 +266,8 @@ export default function MatchLogsScreen({navigation}) {
                             isSendingEvent={isSendingEvent}
                             remarksRef={remarksRef}
                             remarksKey={remarksKey}
+                            teamColors={{teams1: team1.color, teams2: team2.color}}
+                            onPickColor={setColorPickerSlot}
                             onEventPress={handleEventPress}
                         />
                     )}
@@ -279,6 +291,16 @@ export default function MatchLogsScreen({navigation}) {
                     visible={cancelEventModalVisible}
                     onClose={() => setCancelEventModalVisible(false)}
                     onConfirm={undoLastEvent}
+                />
+                <TeamColorModal
+                    visible={colorPickerSlot !== null}
+                    teamName={colorPickerSlot ? match[colorPickerSlot].name : ''}
+                    currentColor={colorPickerSlot ? teamColors[colorPickerSlot] : null}
+                    onSelect={(color) => {
+                        saveTeamColor(colorPickerSlot, color);
+                        setColorPickerSlot(null);
+                    }}
+                    onClose={() => setColorPickerSlot(null)}
                 />
                 <FouledOutModal
                     setModalVisible={setFouledOutModalVisible}

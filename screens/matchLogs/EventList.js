@@ -4,7 +4,14 @@ import {style} from '../../assets/styles.js';
 import EventButton from './EventButton';
 import FoulCards from './FoulCards';
 import RemarksInput from './RemarksInput';
-import {CODE, PREFIX, isEventVisibleForSport, isEventVisibleInPhase} from './matchLogsHelpers';
+import TeamColorButton from './TeamColorButton';
+import {
+    CODE,
+    PREFIX,
+    TEAM_ON_PLACE_SLOT,
+    isEventVisibleForSport,
+    isEventVisibleInPhase,
+} from './matchLogsHelpers';
 
 /**
  * Zeigt alle Ereignis-Buttons, die in der aktuellen Spielphase und für die Sportart relevant sind.
@@ -20,6 +27,8 @@ export default function EventList({
                                       isSendingEvent,
                                       remarksRef,
                                       remarksKey = 0,
+                                      teamColors = {},
+                                      onPickColor,
                                       onEventPress,
                                   }) {
     const s = style();
@@ -58,6 +67,18 @@ export default function EventList({
                     <View style={s.matchflexRowView}>
                         <View style={[s.viewRight, {flex: 1}]}>{renderButton(eventItem, teamA)}</View>
                         <View style={[s.viewLeft, {flex: 1}]}>{renderButton(eventItem, teamB)}</View>
+                    </View>
+                ) : TEAM_ON_PLACE_SLOT[code] ? (
+                    // "Anwesend" eines Teams: rechts daneben die Trikotfarbe
+                    <View style={s.matchflexRowView}>
+                        <View style={{flex: 1}}/>
+                        <View style={[s.viewCentered, {flex: 2.3}]}>{renderButton(eventItem)}</View>
+                        <View style={{flex: 1, justifyContent: 'center', alignItems: 'flex-start', paddingLeft: 4}}>
+                            <TeamColorButton
+                                color={teamColors[TEAM_ON_PLACE_SLOT[code]]}
+                                onPress={() => onPickColor(TEAM_ON_PLACE_SLOT[code])}
+                            />
+                        </View>
                     </View>
                 ) : (
                     <View style={s.matchflexRowView}>

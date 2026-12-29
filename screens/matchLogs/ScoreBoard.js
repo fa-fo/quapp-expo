@@ -4,6 +4,33 @@ import Icon from '@react-native-vector-icons/material-design-icons';
 import TextC from '../../components/customText';
 import {style} from '../../assets/styles.js';
 import {useBlinking} from './useBlinking';
+import TeamColorButton from './TeamColorButton';
+
+// Teamname mit Trikotfarbe daneben (nur sichtbar, wenn showColor gesetzt ist)
+function TeamName({team, showColor, locked, onPickColor, colorOnLeft}) {
+    const s = style();
+    const colorButton = showColor ? (
+        <TeamColorButton
+            color={team.color}
+            disabled={locked}
+            size={28}
+            style={{marginHorizontal: 4}}
+            onPress={() => onPickColor(team.slot)}
+        />
+    ) : null;
+
+    return (
+        <View style={{flex: 5, flexDirection: 'row', alignItems: 'center'}}>
+            {colorOnLeft ? colorButton : null}
+            <View style={{flex: 1}}>
+                <TextC style={[s.centeredText100, s.big2a]} numberOfLines={2} adjustsFontSizeToFit>
+                    {team.name}
+                </TextC>
+            </View>
+            {!colorOnLeft ? colorButton : null}
+        </View>
+    );
+}
 
 // Seitenwechsel-Button. Er blinkt (wie die Pfeile der anderen Buttons), wenn es Zeit zum Seitenwechsel ist,
 // und hört nach dem ersten Tippen auf. Der Takt gehört nur dieser kleinen Komponente: Nur sie rendert
@@ -39,6 +66,9 @@ export default function ScoreBoard({
                                        isMatchEnded,
                                        isSendingEvent,
                                        isTime2swapSides = false,
+                                       showColors = false,
+                                       colorsLocked = false,
+                                       onPickColor,
                                        showUndo,
                                        onSwap,
                                        onUndo,
@@ -48,20 +78,13 @@ export default function ScoreBoard({
     return (
         <>
             <View style={s.matchflexRowView}>
-                <View style={{flex: 5}}>
-                    <TextC style={[s.centeredText100, s.big2a]} numberOfLines={2} adjustsFontSizeToFit>
-                        {teamA.name}
-                    </TextC>
-                </View>
+                <TeamName team={teamA} showColor={showColors} locked={colorsLocked} onPickColor={onPickColor}
+                          colorOnLeft/>
                 <View style={{flex: 1}}>
                     <SwapSidesButton isTime2swapSides={isTime2swapSides} onPress={onSwap}/>
                     <TextC style={[s.centeredText100, s.big2a, s.small]}>vs</TextC>
                 </View>
-                <View style={{flex: 5}}>
-                    <TextC style={[s.centeredText100, s.big2a]} numberOfLines={2} adjustsFontSizeToFit>
-                        {teamB.name}
-                    </TextC>
-                </View>
+                <TeamName team={teamB} showColor={showColors} locked={colorsLocked} onPickColor={onPickColor}/>
             </View>
 
             <View style={s.matchflexEventsView}>

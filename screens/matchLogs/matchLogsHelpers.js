@@ -106,6 +106,9 @@ export function getButtonText(code, name, match) {
         .replace(/Team 2/i, () => match.teams2.name);
 }
 
+// Welche "Anwesend"-Buttons gehören zu welchem Team (Schlüssel in logsCalc und match: teams1 / teams2)
+export const TEAM_ON_PLACE_SLOT = {ON_PLACE_TEAM1: 'teams1', ON_PLACE_TEAM2: 'teams2'};
+
 // Alles außer Sitzungssignalen und Fotos wird lokal gespeichert und über die Warteschlange gesendet.
 // LOGOUT und IS_ALIVE sind nur im Moment gültig (ein später zugestelltes LOGOUT würde eine neue Sitzung
 // beenden), Fotos sind zu groß für den AsyncStorage.
@@ -130,7 +133,7 @@ const PHASE_MARKERS = {
 // Phase = Flag (0/1), Tor = Punkte des Teams, Foul = Summe der Fouls dieses Codes im Team.
 // null = nicht prüfbar (z.B. Kommentar oder Foul ohne Team).
 export function readServerCounter(code, teamId, state, op = 'add') {
-    if (op === 'remarks') return null;
+    if (op === 'remarks' || op === 'color') return null; // wiederholbar, kein Zähler nötig
 
     const marker = PHASE_MARKERS[code];
     if (marker) return state && marker(state) ? 1 : 0;

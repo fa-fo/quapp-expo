@@ -25,6 +25,8 @@ function applyItem(state, item) {
 
     if (op === 'remarks') return state;
 
+    if (op === 'color') return state; // Trikotfarben werden nicht aus logsCalc gelesen (siehe useMatchLogs: teamColors)
+
     if (op === 'cancel') {
         const flag = ON_PLACE_FLAGS[code];
         return flag ? withReadyFlag({...state, [flag]: false}) : state;

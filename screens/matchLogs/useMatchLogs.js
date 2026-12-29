@@ -63,6 +63,11 @@ export default function useMatchLogs(match) {
     const [pingFailed, setPingFailed] = useState(false);
     const [queueItems, setQueueItems] = useState([]); // noch nicht übertragene Ereignisse
     const [queueReady, setQueueReady] = useState(false); // gespeicherte Warteschlange ist geladen
+    // Trikotfarben: nur beim Start aus match.teams1.color / teams2.color gelesen, danach gilt die Auswahl hier
+    const [teamColors, setTeamColors] = useState({
+        teams1: match.teams1?.color ?? null, // Farbname (z.B. 'royalblue'), siehe teamColors.js
+        teams2: match.teams2?.color ?? null,
+    });
 
     // Jede neue Server-Antwort merkt sich den Zeitpunkt (Basis für die Sperren-Countdowns)
     // und wird lokal gesichert: Basis für die Anzeige, falls die App offline neu gestartet wird.
@@ -124,6 +129,12 @@ export default function useMatchLogs(match) {
                 : json?.status === 'success'),
             send: async (item) => {
                 const refereePIN = getPin(matchId); // die PIN wird bewusst nicht in der Warteschlange gespeichert
+                if (item.op === 'color') {
+                    return apiRequest('teams/saveColor/' + item.teamId, 'POST', {
+                        color: item.color,
+                        refereePIN,
+                    });
+                }
                 if (item.op === 'cancel') {
                     return apiRequest('matcheventLogs/cancel/' + matchId + '/0', 'POST', {
                         refereePIN,
@@ -163,6 +174,8 @@ export default function useMatchLogs(match) {
             },
             onSent: (item, json) => {
                 if (item.op === 'remarks') return;
+                // saveColor ist kein Spielereignis: kein Zustand aus der Antwort, Alive-Timer wird nicht erneuert
+                if (item.op === 'color') return;
                 if (item.op === 'add' && json.object?.inserted_id !== undefined) {
                     sentEventsRef.current.set(json.object.inserted_id, {
                         code: item.code,
@@ -194,6 +207,17 @@ export default function useMatchLogs(match) {
             const pending = queue.getItems();
             const pendingRemarks = pending.filter((item) => item.op === 'remarks').pop();
             if (pendingRemarks) lastQueuedRemarksRef.current = pendingRemarks.remarks;
+            // Noch nicht gesendete Farbwahl aus einer früheren Sitzung ist neuer als match.teamsX.color
+            const pendingColors = pending.filter((item) => item.op === 'color');
+            if (pendingColors.length > 0) {
+                setTeamColors((prev) => {
+                    const next = {...prev};
+                    pendingColors.forEach((item) => {
+                        next[item.slot] = item.color;
+                    });
+                    return next;
+                });
+            }
             let base = serverStateRef.current;
             if (pending.length > 0) {
                 const snapshot = await AsyncStorageFunctions.getAsyncStorage('serverState_' + matchId, null);
@@ -383,6 +407,26 @@ export default function useMatchLogs(match) {
         }
     }, [queue]);
 
+    // Trikotfarbe eines Teams speichern (slot: 'teams1' | 'teams2', color: Farbname wie 'royalblue', kein Hex-Code).
+    // Sie wird sofort angezeigt, lokal gesichert und über die Warteschlange an teams/saveColor/<teamId> gesendet. Eine noch nicht gesendete frühere
+    // Farbwahl desselben Teams wird dabei ersetzt.
+    const saveTeamColor = useCallback(async (slot, color) => {
+        const teamId = slot === 'teams1' ? match.team1_id : match.team2_id;
+        setTeamColors((prev) => ({...prev, [slot]: color})); // sofort anzeigen
+        queue.dropUnsent((item) => item.op === 'color' && item.teamId === teamId);
+        await queue.add({
+            op: 'color',
+            code: 'TEAM_COLOR',
+            slot,
+            teamId,
+            color,
+            playerNumber: null,
+            saveScore: false,
+            datetimeSent: DateFunctions.getLocalDatetime(),
+            label: `Trikotfarbe (${match[slot].name})`,
+        });
+    }, [match, queue]);
+
     // Direkt-Ereignis ohne Dialog (Tore speichern den Spielstand lokal mit)
     const sendEvent = useCallback(
         (eventItem, teamId = null) => submitEvent(eventItem, {teamId, saveScore: true}),
@@ -410,13 +454,13 @@ export default function useMatchLogs(match) {
     // Sendeversuch lief). Sonst geht es für Ereignisse dieser Sitzung an den Server (sentEventsRef):
     // Nur dann lässt sich der lokale Spielstand sicher zurückrechnen. Das geht nur online.
     const lastInsertedId = liveLogsCalc?.inserted_id;
-    const lastQueued = queueItems[queueItems.length - 1];
+    const lastQueued = queueItems.filter((item) => item.op !== 'color').pop(); // Farben sind nicht rückgängig zu machen
     const canUndo = lastQueued
         ? lastQueued.state === 'pending' && !lastQueued.ambiguous && !lastQueued.conditional
         : lastInsertedId !== undefined && sentEventsRef.current.has(lastInsertedId);
 
     const undoLastEvent = useCallback(async () => {
-        if (queue.getItems().length > 0) {
+        if (queue.getItems().some((item) => item.op !== 'color')) {
             const removed = queue.removeLast();
             if (removed?.saveScore) {
                 await AsyncStorageFunctions.undoScore(removed.code, matchId, removed.teamId);
@@ -481,11 +525,14 @@ export default function useMatchLogs(match) {
     const retryQueued = useCallback((id) => queue.retry(id), [queue]);
     const discardQueued = useCallback(async (id) => {
         const removed = queue.discard(id);
+        if (removed?.op === 'color') {
+            setTeamColors((prev) => ({...prev, [removed.slot]: match[removed.slot]?.color ?? null}));
+        }
         if (removed?.saveScore) {
             await AsyncStorageFunctions.undoScore(removed.code, matchId, removed.teamId);
             await refreshScore();
         }
-    }, [queue, matchId, refreshScore]);
+    }, [queue, match, matchId, refreshScore]);
 
     const errorMessage = sendError ?? (pingFailed ? MSG_NO_CONNECTION : null);
     const dismissError = useCallback(() => setSendError(null), []);
@@ -508,7 +555,9 @@ export default function useMatchLogs(match) {
         canUndo,
         queueItems,
         queueReady,
+        teamColors,
         saveRemarksDraft,
+        saveTeamColor,
         retryQueued,
         discardQueued,
         uploadPhoto,

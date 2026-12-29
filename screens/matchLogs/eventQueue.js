@@ -266,11 +266,21 @@ export function createEventQueue({
 
         // Nimmt das neueste Ereignis zurück, aber nur, wenn noch nie ein Versuch gestartet wurde.
         removeLast() {
-            const last = items[items.length - 1];
+            // Trikotfarben sind keine "Eingabe", die man rückgängig macht: das letzte andere Ereignis zählt
+            let index = items.length - 1;
+            while (index >= 0 && items[index].op === 'color') index -= 1;
+            const last = items[index];
             if (!last || last.state !== 'pending' || last.ambiguous || last.conditional) return null;
-            items = items.slice(0, -1);
+            items = items.filter((_, i) => i !== index);
             commit();
             return {...last};
+        },
+
+        // Entfernt noch nie gesendete Einträge, z.B. eine überholte Farbwahl desselben Teams
+        dropUnsent(predicate) {
+            const before = items.length;
+            items = items.filter((item) => !(predicate(item) && item.state === 'pending' && !item.ambiguous));
+            if (items.length !== before) commit();
         },
 
         // Nimmt ein noch nicht (sicher) gesendetes Ereignis zurück, z.B. "Anwesend" wieder abwählen.
