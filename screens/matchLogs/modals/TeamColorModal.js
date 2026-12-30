@@ -1,8 +1,8 @@
 import {Modal, Pressable, View} from 'react-native';
 import Icon from '@react-native-vector-icons/material-design-icons';
-import TextC from '../../components/customText';
-import {style} from '../../assets/styles.js';
-import {TEAM_COLORS, getContrastColor, isSameColor} from './teamColors';
+import TextC from '../../../components/customText';
+import {style} from '../../../assets/styles.js';
+import {TEAM_COLORS, getContrastColor, isSameColor} from '../teamColors';
 
 /**
  * Auswahl der Trikotfarbe aus der festen Palette. Der Dialog speichert nichts selbst:
