@@ -2,48 +2,31 @@ const {getDefaultConfig} = require('expo/metro-config');
 
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname);
+const {transformer, resolver} = config;
 
-config.transformer = {
-    ...config.transformer,
-    _expoRelativeProjectRoot: __dirname
-}
-
+// Expo already maps 'react-native' to 'react-native-web' on web
 const webAliases = {
-    'react-native': 'react-native-web',
+    // only needed once @10play/react-native-web-webview is re-added (see ResourceContentScreen)
     'react-native-webview': '@10play/react-native-web-webview',
     'react-native/Libraries/Utilities/codegenNativeComponent':
         '@10play/react-native-web-webview/shim',
     'crypto': 'expo-crypto',
 };
 
-config.resolver.resolveRequest = (
-    context,
-    realModuleName,
-    platform,
-    moduleName
-) => {
-    if (platform === 'web') {
-        const alias = webAliases[realModuleName];
-        if (alias) {
-            return {
-                filePath: require.resolve(alias),
-                type: 'sourceFile',
-            };
-        }
-    }
-    return context.resolveRequest(context, realModuleName, platform, moduleName);
-};
-
-const { transformer, resolver } = config;
-
 config.transformer = {
     ...transformer,
-    babelTransformerPath: require.resolve("react-native-svg-transformer/expo"),
+    // import .svg files as React components
+    babelTransformerPath: require.resolve('react-native-svg-transformer/expo'),
 };
+
 config.resolver = {
     ...resolver,
-    assetExts: resolver.assetExts.filter((ext) => ext !== "svg"),
-    sourceExts: [...resolver.sourceExts, "svg"],
+    assetExts: resolver.assetExts.filter((ext) => ext !== 'svg'),
+    sourceExts: [...resolver.sourceExts, 'svg'],
+    resolveRequest: (context, moduleName, platform) => {
+        const alias = platform === 'web' ? webAliases[moduleName] : undefined;
+        return context.resolveRequest(context, alias ?? moduleName, platform);
+    },
 };
 
 module.exports = config;
