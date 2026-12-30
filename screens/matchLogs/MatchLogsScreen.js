@@ -12,7 +12,7 @@ import {style} from '../../assets/styles.js';
 import useMatchLogs from './useMatchLogs';
 import ScoreBoard from './ScoreBoard';
 import QueueBanner from './QueueBanner';
-import TeamColorModal from './TeamColorModal';
+import TeamColorModal from './modals/TeamColorModal';
 import {getColorHex} from './teamColors';
 import EventList from './EventList';
 import {CODE, isCancelButton, parseScore, showButtonArrow} from './matchLogsHelpers';
